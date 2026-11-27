@@ -24,6 +24,7 @@ export const etapaNombre = p => t('etapa.' + (p.etapa === 'joven' ? ESPECIES[p.e
 export function tarjeta(p) {
   return `<a class="card pet" href="#/perfil">
     <div class="avatar">${ESPECIES[p.especie].icono}</div>
+    <img class="osito" src="img/osito.png" alt="">
     <div><h3>${esc(p.nombre)}</h3><p>${especieNombre(p)} · ${etapaNombre(p)}</p></div>
   </a>`;
 }
@@ -34,7 +35,7 @@ export function form(bienvenida = false) {
   const opcion = (name, valor, icono, texto) => `
     <label class="opt"><input type="radio" name="${name}" value="${valor}" ${p[name] === valor ? 'checked' : ''} required>
       <span>${icono ? `<i>${icono}</i>` : ''}${texto}</span></label>`;
-  return `<form class="card form-perfil" data-perfil>
+  return `${bienvenida ? '<img class="logo-bienvenida" src="img/logo.png" alt="Pocket Vet">' : ''}<form class="card form-perfil" data-perfil>
     ${bienvenida
       ? `<h3>${t('perfil.bienvenida')}</h3><p>${t('perfil.bienvenidaTexto')}</p>`
       : `<h3>${t('perfil.datos')}</h3>`}
