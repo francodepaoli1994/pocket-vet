@@ -40,3 +40,11 @@ Cada push a `main` se publica automáticamente en Netlify.
 - Franco De Paoli · Technical & MVP Lead y Project Manager (actividades virtuales)
 - Nicolás Vergara · Project Manager (actividades presenciales)
 - Carol Somorrostro · Financial & Resource Lead
+
+## Cuentas y visitas (Supabase)
+
+- Proyecto Supabase `pocket-vet` (`byztwfxqjtatgaxvjybv`). URL y clave *publishable* en `js/config.js` (son públicas por diseño; la clave secret nunca va en el código).
+- `supabase/esquema.sql`: tablas `datos` (perfil, libreta y contactos de cada cuenta, con RLS: cada uno ve solo lo suyo), `visitas` (solo se pueden anotar; se leen desde el panel o Torre de Control) y la función `borrar_mi_cuenta`.
+- `js/cuenta.js`: ingreso, registro, recuperar contraseña y sincronización. Los datos siguen viviendo en el teléfono y se suben a la cuenta cuando hay conexión.
+- `netlify/functions/visita.mjs` (`/api/visita`): anota cada apertura de la app con IP, país y ciudad (los entrega Netlify).
+- Correos de activación y recuperación: SMTP de Brevo, configurado en Supabase → Authentication → Emails.

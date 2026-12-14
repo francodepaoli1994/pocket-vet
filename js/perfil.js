@@ -3,6 +3,7 @@
 
 import { play } from './sonidos.js';
 import { t } from './i18n.js';
+import { cambio } from './cuenta.js';
 
 const CLAVE = 'pv_perfil';
 
@@ -64,6 +65,7 @@ export function conectar(onCambio) {
     const d = Object.fromEntries(new FormData(f));
     const nuevo = !leer();
     localStorage.setItem(CLAVE, JSON.stringify({ nombre: d.nombre.trim(), especie: d.especie, etapa: d.etapa }));
+    cambio('perfil');
     play(nuevo ? 'bienvenida' : 'guardar');
     if (nuevo) { location.hash = '#/inicio'; await onCambio(); return; }
     await onCambio();

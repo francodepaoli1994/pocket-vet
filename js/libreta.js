@@ -1,8 +1,9 @@
-// Libreta veterinaria: registros guardados en el teléfono (localStorage), sin internet.
+// Libreta veterinaria: registros guardados en el teléfono (localStorage) y respaldados en la cuenta.
 // Cada registro: { id, tipo, fecha, titulo, detalle, proxima }
 
 import { play } from './sonidos.js';
 import { t } from './i18n.js';
+import { cambio } from './cuenta.js';
 
 const CLAVE = 'pv_libreta';
 
@@ -21,6 +22,7 @@ export function leer() {
 
 function guardar(registros) {
   localStorage.setItem(CLAVE, JSON.stringify(registros));
+  cambio('libreta');
 }
 
 // Próximas fechas (vacunas, desparasitaciones, controles) desde hoy, ordenadas

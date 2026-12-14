@@ -5,6 +5,7 @@ import * as libreta from './libreta.js';
 import * as perfil from './perfil.js';
 import * as sonidos from './sonidos.js';
 import * as notif from './notificaciones.js';
+import * as cuenta from './cuenta.js';
 import { t, idioma, cambiar as cambiarIdioma, IDIOMAS } from './i18n.js';
 
 // Las guías en español son las verificadas; las demás son traducciones (data/guias.<idioma>.json)
@@ -67,7 +68,7 @@ const screens = {
   },
   perfil: {
     titulo: () => t('nav.perfil'),
-    render: () => `<h2>${t('perfil.titulo')}</h2>${perfil.form(!perfil.leer())}${perfil.leer() ? ajustesHtml() : ''}`,
+    render: () => `<h2>${t('perfil.titulo')}</h2>${perfil.form(!perfil.leer())}${perfil.leer() ? ajustesHtml() + cuentaHtml() : ''}`,
   },
 };
 
@@ -319,17 +320,145 @@ document.addEventListener('input', e => {
   const form = e.target.closest('[data-contactos]');
   if (!form) return;
   const datos = Object.fromEntries(new FormData(form));
-  try { localStorage.setItem('pv_contactos', JSON.stringify(datos)); } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem('pv_contactos', JSON.stringify(datos)); cuenta.cambio('contactos'); } catch { /* sin almacenamiento */ }
+});
+
+/* ---------- Cuenta: ingresar, crear, recuperar contraseña ---------- */
+
+// 'ingresar' | 'crear' | 'recuperar' | 'nuevaClave' (después del enlace de recuperación)
+let modoCuenta = 'ingresar';
+// Mensaje que se muestra una vez arriba de la pantalla: { tipo: 'ok' | 'error', texto }
+let aviso = null;
+
+const necesitaCuenta = () => cuenta.configurada() && (!cuenta.sesion() || modoCuenta === 'nuevaClave');
+
+function pantallaCuenta() {
+  const m = modoCuenta;
+  const campoEmail = `<label>${t('cuenta.email')}<input type="email" name="email" placeholder="${esc(t('cuenta.phEmail'))}" autocomplete="email" required></label>`;
+  const campoClave = nueva => `<label>${t('cuenta.clave')}<input type="password" name="clave" placeholder="${esc(t('cuenta.phClave'))}" minlength="8" autocomplete="${nueva ? 'new-password' : 'current-password'}" required></label>`;
+  const titulo = { ingresar: t('cuenta.ingresar'), crear: t('cuenta.crearTitulo'), recuperar: t('cuenta.recuperarTitulo'), nuevaClave: t('cuenta.nuevaClaveTitulo') }[m];
+  const cuerpo = {
+    ingresar: `<p>${t('cuenta.intro')}</p>${campoEmail}${campoClave(false)}
+      <div class="acciones"><button class="btn" type="submit">${t('cuenta.ingresar')}</button></div>
+      <p class="cuenta-links"><button type="button" class="link" data-modo="recuperar">${t('cuenta.olvide')}</button>
+      <button type="button" class="link" data-modo="crear">${t('cuenta.aCrear')}</button></p>`,
+    crear: `<p>${t('cuenta.intro')}</p>${campoEmail}${campoClave(true)}
+      <label class="check"><input type="checkbox" name="novedades"><span>${t('cuenta.novedades')}</span></label>
+      <p class="privacidad">${t('cuenta.privacidad')}</p>
+      <div class="acciones"><button class="btn" type="submit">${t('cuenta.crear')}</button></div>
+      <p class="cuenta-links"><button type="button" class="link" data-modo="ingresar">${t('cuenta.aIngresar')}</button></p>`,
+    recuperar: `<p>${t('cuenta.recuperarTexto')}</p>${campoEmail}
+      <div class="acciones"><button class="btn" type="submit">${t('cuenta.enviarEnlace')}</button></div>
+      <p class="cuenta-links"><button type="button" class="link" data-modo="ingresar">${t('cuenta.volver')}</button></p>`,
+    nuevaClave: `${campoClave(true)}<div class="acciones"><button class="btn" type="submit">${t('cuenta.guardarClave')}</button></div>`,
+  }[m];
+  return `<img class="logo-bienvenida" src="img/logo.png" alt="Pocket Vet">
+    <form class="card form-cuenta" data-cuenta="${m}" novalidate>
+      <h3>${titulo}</h3>${cuerpo}
+      <p class="cuenta-msg" data-cuenta-msg role="status"></p>
+    </form>
+    <div class="cuenta-idiomas">${banderas('lista')}</div>`;
+}
+
+// Tarjeta de la cuenta en Perfil
+function cuentaHtml() {
+  const s = cuenta.sesion();
+  if (!s) return '';
+  return `<div class="card cuenta">
+    <h3>${t('cuenta.titulo')}</h3>
+    <p>${t('cuenta.sesion', { email: `<b>${esc(s.usuario.email)}</b>` })}<br>
+      ${cuenta.hayPendientes() ? t('cuenta.pendiente') : t('cuenta.respaldada')}</p>
+    <details class="cambiar-clave"><summary>${t('cuenta.cambiarClave')}</summary>
+      <form data-cuenta="cambiarClave" novalidate>
+        <label>${t('cuenta.clave')}<input type="password" name="clave" placeholder="${esc(t('cuenta.phClave'))}" minlength="8" autocomplete="new-password" required></label>
+        <div class="acciones"><button class="btn sec" type="submit">${t('cuenta.guardarClave')}</button></div>
+        <p class="cuenta-msg" data-cuenta-msg role="status"></p>
+      </form>
+    </details>
+    <div class="acciones">
+      <button class="btn sec" type="button" data-salir>${t('cuenta.salir')}</button>
+      <button class="btn peligro" type="button" data-borrar-cuenta>${t('cuenta.borrar')}</button>
+    </div>
+  </div>`;
+}
+
+const errorCuenta = e => t('cuenta.err.' + (e && e.codigo ? e.codigo : 'otro'));
+
+document.addEventListener('submit', async e => {
+  const form = e.target.closest('[data-cuenta]');
+  if (!form) return;
+  e.preventDefault();
+  const modo = form.dataset.cuenta;
+  const d = Object.fromEntries(new FormData(form));
+  const msg = form.querySelector('[data-cuenta-msg]');
+  const btn = form.querySelector('button[type=submit]');
+  const email = (d.email || '').trim().toLowerCase();
+  if (d.email !== undefined && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = t('cuenta.err.correo'); sonidos.play('error'); return; }
+  if (d.clave !== undefined && d.clave.length < 8) { msg.textContent = t('cuenta.err.clave'); sonidos.play('error'); return; }
+  const textoBtn = btn.textContent;
+  btn.disabled = true; btn.textContent = t('cuenta.esperando'); msg.textContent = '';
+  try {
+    if (modo === 'ingresar') {
+      await cuenta.ingresar(email, d.clave);
+      sonidos.play('bienvenida'); modoCuenta = 'ingresar'; location.hash = '#/inicio'; await navegar();
+    } else if (modo === 'crear') {
+      const r = await cuenta.registrar(email, d.clave, d.novedades === 'on', idioma());
+      if (r === 'dentro') { sonidos.play('bienvenida'); location.hash = '#/inicio'; await navegar(); }
+      else { modoCuenta = 'ingresar'; aviso = { tipo: 'ok', texto: t('cuenta.revisaCorreo', { email: esc(email) }) }; sonidos.play('guardar'); await navegar(); }
+    } else if (modo === 'recuperar') {
+      await cuenta.recuperar(email);
+      modoCuenta = 'ingresar'; aviso = { tipo: 'ok', texto: t('cuenta.enlaceEnviado', { email: esc(email) }) }; sonidos.play('guardar'); await navegar();
+    } else if (modo === 'nuevaClave' || modo === 'cambiarClave') {
+      await cuenta.cambiarClave(d.clave);
+      sonidos.play('guardar');
+      if (modo === 'nuevaClave') { modoCuenta = 'ingresar'; aviso = { tipo: 'ok', texto: t('cuenta.claveCambiada') }; location.hash = '#/inicio'; await navegar(); }
+      else { form.reset(); msg.textContent = t('cuenta.claveCambiada'); }
+    }
+  } catch (err) {
+    sonidos.play('error');
+    msg.textContent = errorCuenta(err);
+    if (err && err.codigo === 'sinSesion') { modoCuenta = 'ingresar'; await navegar(); }
+  } finally {
+    if (btn.isConnected) { btn.disabled = false; btn.textContent = textoBtn; }
+  }
+});
+
+document.addEventListener('click', async e => {
+  const modo = e.target.closest('[data-modo]');
+  if (modo) { modoCuenta = modo.dataset.modo; aviso = null; sonidos.play('tap'); await navegar(); return; }
+  if (e.target.closest('[data-salir]')) {
+    if (cuenta.hayPendientes()) {
+      await cuenta.sincronizar().catch(() => {});
+      if (cuenta.hayPendientes() && !confirm(t('cuenta.confirmarSalir'))) return;
+    }
+    await cuenta.salir();
+    modoCuenta = 'ingresar'; location.hash = '#/inicio'; await navegar();
+  }
+  if (e.target.closest('[data-borrar-cuenta]')) {
+    if (!confirm(t('cuenta.confirmarBorrar'))) return;
+    try {
+      await cuenta.borrarCuenta();
+      sonidos.play('borrar'); modoCuenta = 'crear'; location.hash = '#/inicio'; await navegar();
+    } catch (err) { sonidos.play('error'); alert(errorCuenta(err)); }
+  }
 });
 
 async function navegar() {
+  if (necesitaCuenta()) {
+    document.body.classList.add('sin-cuenta');
+    document.getElementById('screen-title').textContent = t('cuenta.titulo');
+    document.getElementById('screen').innerHTML = avisoHtml() + pantallaCuenta();
+    window.scrollTo(0, 0);
+    return;
+  }
+  document.body.classList.remove('sin-cuenta');
   let [ruta, param] = (location.hash.replace('#/', '') || 'inicio').split('/');
   const id = ruta === 'guias' && param ? 'guia' : ruta;
   if (id === 'libreta' && param) param = decodeURIComponent(param);
   const screen = screens[id] || screens.inicio;
   const main = document.getElementById('screen');
   document.getElementById('screen-title').textContent = await screen.titulo(param);
-  main.innerHTML = await screen.render(param);
+  main.innerHTML = avisoHtml() + await screen.render(param);
   window.scrollTo(0, 0);
   const tab = ruta in screens ? ruta : 'inicio';
   document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
@@ -339,18 +468,45 @@ async function navegar() {
   notif.sincronizar(p && p.nombre).then(() => notif.avisar(p && p.nombre)).catch(() => {});
 }
 
+// El aviso se muestra una sola vez
+function avisoHtml() {
+  if (!aviso) return '';
+  const a = aviso; aviso = null;
+  return `<div class="aviso-cuenta ${a.tipo}" role="status">${a.texto}</div>`;
+}
+
 function estadoConexion() {
   document.getElementById('offline-badge').hidden = navigator.onLine;
+  if (navigator.onLine) cuenta.sincronizar().catch(() => {});
 }
 
 libreta.conectar(navegar);
 perfil.conectar(navegar);
-window.addEventListener('hashchange', navegar);
+window.addEventListener('hashchange', () => (/(^#|&)(access_token|error)=/.test(location.hash) ? procesarEnlace().then(navegar) : navegar()));
 window.addEventListener('online', estadoConexion);
+
+// Vuelta desde el enlace del correo (activar cuenta o recuperar contraseña)
+async function procesarEnlace() {
+  const enlace = await cuenta.leerEnlace();
+  if (!enlace) return;
+  if (enlace.tipo === 'activada') aviso = { tipo: 'ok', texto: t('cuenta.activada') };
+  if (enlace.tipo === 'nuevaClave') modoCuenta = 'nuevaClave';
+  if (enlace.tipo === 'error') aviso = { tipo: 'error', texto: t('cuenta.err.' + enlace.codigo) };
+}
 window.addEventListener('offline', estadoConexion);
-textosFijos();
-navegar();
-estadoConexion();
+
+async function iniciar() {
+  textosFijos();
+  if (cuenta.configurada()) {
+    await procesarEnlace();
+    cuenta.anotarVisita();
+  }
+  await navegar();
+  estadoConexion();
+  // Trae cambios hechos desde otro teléfono
+  if (cuenta.sesion()) cuenta.bajar().then(c => { if (c) navegar(); }).catch(() => {});
+}
+iniciar();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));

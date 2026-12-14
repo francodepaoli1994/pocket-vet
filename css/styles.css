@@ -186,3 +186,34 @@ a.pet { text-decoration: none; }
 .tabbar a .ico { font-size: 22px; }
 .tabbar a.on { color: var(--primary); }
 .tabbar a.on .ico { transform: translateY(-2px); }
+
+/* Cuenta: ingresar, crear, recuperar contraseña */
+.sin-cuenta .tabbar { display: none; }
+.sin-cuenta .screen { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.form-cuenta, .cuenta form { display: grid; gap: 12px; }
+.form-cuenta h3 { font-size: 19px; }
+.form-cuenta label, .cuenta form label { display: grid; gap: 4px; font-weight: 800; font-size: 14px; }
+.form-cuenta input[type="email"], .form-cuenta input[type="password"], .cuenta input[type="password"] {
+  font: inherit; font-weight: 600; border: var(--border); border-radius: 12px; padding: 10px 12px;
+  background: var(--bg); color: var(--ink); width: 100%;
+}
+.form-cuenta input:focus-visible, .cuenta input:focus-visible { outline: 3px solid var(--c1); outline-offset: 1px; }
+.form-cuenta .check { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; }
+.form-cuenta .check input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--primary); flex: none; }
+.screen .privacidad { font-size: 12.5px; line-height: 1.45; }
+.cuenta-links { display: grid; justify-items: start; gap: 6px; }
+.link { border: none; background: none; padding: 2px 0; font: inherit; font-weight: 800; color: var(--link); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.screen .cuenta-msg { font-weight: 700; color: var(--bad); min-height: 1em; }
+.screen .cuenta-msg:empty { display: none; }
+.cuenta .cuenta-msg { color: var(--ok); }
+.cuenta-idiomas { display: flex; justify-content: center; }
+.aviso-cuenta { border-radius: 14px; padding: 12px 14px; margin: 4px 0 14px; font-weight: 700; line-height: 1.45; }
+.aviso-cuenta.ok { background: var(--ok-bg); color: var(--ok); border-left: 6px solid var(--ok); }
+.aviso-cuenta.error { background: var(--bad-bg); color: var(--bad); border-left: 6px solid var(--bad); }
+.cuenta p b { color: var(--ink); overflow-wrap: anywhere; }
+.cambiar-clave { margin: 10px 0 4px; }
+.cambiar-clave summary { font-weight: 800; color: var(--link); cursor: pointer; padding: 4px 0; }
+.cambiar-clave form { margin-top: 8px; }
+.cuenta > .acciones { margin-top: 12px; }
+.btn.peligro { background: var(--surface); color: var(--bad); border: 2px solid var(--bad-bg); box-shadow: var(--shadow); }
+.btn:disabled { opacity: .6; cursor: progress; }

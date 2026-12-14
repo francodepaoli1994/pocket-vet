@@ -1,6 +1,6 @@
 // Service worker: guarda la app en caché para que abra sin conexión.
 // Sube la versión cada vez que cambien los archivos de la app.
-const CACHE = 'pocket-vet-v13';
+const CACHE = 'pocket-vet-v14';
 const CACHE_DATOS = 'pv-datos'; // recordatorios que deja la app para avisar en segundo plano (no se borra al actualizar)
 const ARCHIVOS = [
   './',
@@ -11,6 +11,8 @@ const ARCHIVOS = [
   'js/perfil.js',
   'js/sonidos.js',
   'js/notificaciones.js',
+  'js/cuenta.js',
+  'js/config.js',
   'img/logo.png', 'img/osito.png', 'img/cabeza.png',
   'js/i18n.js',
   'data/guias.json',
@@ -66,11 +68,16 @@ const desdeCache = req => caches.match(req, { ignoreSearch: true })
   .then(hit => hit || Response.error());
 
 // Archivos propios: primero la red (para ver siempre la última versión); si no hay
-// conexión o tarda demasiado, la copia guardada. Archivos externos (fuentes): primero la caché.
+// conexión o tarda demasiado, la copia guardada. Fuentes de Google: primero la caché.
+// Lo demás (cuenta y datos en Supabase, /api/visita) va directo a la red, sin caché.
+const FUENTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const propio = new URL(req.url).origin === location.origin;
+  const url = new URL(req.url);
+  const propio = url.origin === location.origin;
+  if (propio && url.pathname.startsWith('/api/')) return;
+  if (!propio && !FUENTES.test(req.url)) return;
 
   if (propio) {
     e.respondWith(new Promise(resolve => {
