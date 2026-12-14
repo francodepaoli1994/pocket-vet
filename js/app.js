@@ -345,6 +345,7 @@ function pantallaCuenta() {
     crear: `<p>${t('cuenta.intro')}</p>${campoEmail}${campoClave(true)}
       <label class="check"><input type="checkbox" name="novedades"><span>${t('cuenta.novedades')}</span></label>
       <p class="privacidad">${t('cuenta.privacidad')}</p>
+      <p class="aviso-activar">${t('cuenta.avisoActivar')}</p>
       <div class="acciones"><button class="btn" type="submit">${t('cuenta.crear')}</button></div>
       <p class="cuenta-links"><button type="button" class="link" data-modo="ingresar">${t('cuenta.aIngresar')}</button></p>`,
     recuperar: `<p>${t('cuenta.recuperarTexto')}</p>${campoEmail}

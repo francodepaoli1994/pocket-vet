@@ -217,3 +217,4 @@ a.pet { text-decoration: none; }
 .cuenta > .acciones { margin-top: 12px; }
 .btn.peligro { background: var(--surface); color: var(--bad); border: 2px solid var(--bad-bg); box-shadow: var(--shadow); }
 .btn:disabled { opacity: .6; cursor: progress; }
+.screen .aviso-activar { background: var(--chip); color: var(--ink); border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 14px; line-height: 1.45; }
